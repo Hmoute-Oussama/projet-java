@@ -502,6 +502,63 @@ flowchart LR
     linkStyle default stroke:#8a8fa3,stroke-width:2px,stroke-dasharray:9 5,stroke-dashoffset:900,animation: dash 25s linear infinite;
 ```
 
+### MVC architecture and flow
+
+```mermaid
+flowchart LR
+    USER["Utilisateur / fidèles"]
+
+    subgraph VIEW["1. View — Java Swing"]
+        direction TB
+        FRAME["MainFrame<br/>fenêtre kiosque · menus · alertes"]
+        SCREEN["TawkitScreen<br/>tableau de bord · rendu"]
+        DIALOGS["Dialogues<br/>réglages · mensuel · villes · slides"]
+
+        FRAME --> SCREEN
+        FRAME --> DIALOGS
+    end
+
+    subgraph CONTROLLER["2. Controller — coordination MVC"]
+        direction TB
+        MAIN["Main<br/>démarrage · câblage initial"]
+        APP["AppController<br/>actions · listeners · médiation"]
+
+        MAIN -->|"start"| APP
+    end
+
+    subgraph SERVICES["3. Services métier — utilisés par le contrôleur"]
+        direction TB
+        SCHED["PrayerScheduler<br/>ticks · adhan · iqama"]
+        BUSINESS["Autres services<br/>météo · audio · contenu<br/>localisation · réglages"]
+    end
+
+    subgraph MODEL["4. Model — état et données"]
+        direction TB
+        SETTINGS["AppSettings<br/>configuration de l'application"]
+        DOMAIN["Données métier<br/>Location · DailyPrayerTimes<br/>WeatherData · ContentItem · HijriDate"]
+    end
+
+    USER -->|"1. action utilisateur"| VIEW
+    VIEW -->|"2. callback Swing"| APP
+    APP -->|"3. orchestration"| SERVICES
+    SERVICES -.->|"4. événements · résultats"| APP
+    APP <-->|"5. lit · met à jour"| MODEL
+    APP -.->|"6. nouvel état à afficher"| VIEW
+    VIEW -->|"7. rendu"| USER
+
+    classDef client fill:#17233f,stroke:#6fa7e8,color:#ffffff;
+    classDef api fill:#241d38,stroke:#b4a8f5,color:#ffffff;
+    classDef service fill:#132c27,stroke:#4cc38a,color:#ffffff;
+    classDef model fill:#1c2a33,stroke:#7dc4e4,color:#ffffff;
+
+    class USER,FRAME,SCREEN,DIALOGS client;
+    class MAIN,APP api;
+    class SCHED,BUSINESS service;
+    class SETTINGS,DOMAIN model;
+
+    linkStyle default stroke:#8a8fa3,stroke-width:2px,stroke-dasharray:9 5,stroke-dashoffset:900,animation: dash 25s linear infinite;
+```
+
 ## Team
 
 Oussama, Amine, Oumayma & Karim — Java Swing course project.
