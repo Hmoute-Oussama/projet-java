@@ -6,6 +6,237 @@ A free, offline-first **prayer times display app for mosques and homes**, built 
 
 > وَأَقِيمُوا الصَّلَاةَ — «Et accomplissez la prière»
 
+flowchart LR
+    USER["Utilisateur / fidèles<br/>Mosquée · domicile · écran kiosque"]
+
+    subgraph CLIENT["1. Application desktop — Java Swing (Vue)"]
+        direction TB
+        FRAME["MainFrame<br/>kiosque · F11 / ESC · CardLayout<br/>voile de prière · alerte 12 s"]
+        SCREEN["TawkitScreen<br/>tableau de bord composite<br/>horloge · prières · météo · ticker"]
+        PREVIEW["Aperçu des réglages<br/>TawkitScreen miniature"]
+        RENDER["DashboardElement — Strategy<br/>fond · en-tête · dates · horloge<br/>compte à rebours · horaires · verset · pied"]
+        SLIDES_UI["SlidesPanel<br/>texte · images · URL<br/>rotation entre les prières"]
+        SETTINGS_UI["SettingsDialog<br/>8 rubriques · aperçu live<br/>import / export"]
+        MONTHLY_UI["MonthlyTimesDialog<br/>tableau mensuel · dates hijri<br/>impression"]
+        CITY_UI["CitySearchDialog<br/>recherche de ville<br/>coordonnées · drapeau"]
+        MENU_UI["WeatherMenu<br/>météo · localisation<br/>réglages · plein écran · quitter"]
+        THEME_UI["TawkitTheme · UiScale · Icons<br/>thèmes · polices Amiri<br/>high-DPI · icônes"]
+
+        FRAME --> SCREEN
+        FRAME --> SLIDES_UI
+        SCREEN --> RENDER
+        SETTINGS_UI --> PREVIEW
+        PREVIEW --> RENDER
+        RENDER --> THEME_UI
+    end
+
+    subgraph CONTROL["2. Démarrage et contrôle — MVC / Composition root"]
+        direction TB
+        MAIN["Main<br/>point d'entrée Java 21<br/>EDT · lock unique · gestion erreurs"]
+        APP["AppController<br/>câble vue + services<br/>PrayerScheduler.Listener<br/>WeatherService.Listener"]
+        HANDLERS["Actions utilisateur<br/>localiser · chercher une ville<br/>météo · réglages · quitter"]
+
+        MAIN --> APP
+        APP --> HANDLERS
+    end
+
+    subgraph SERVICES["3. Services métier"]
+        direction TB
+        SCHED["PrayerScheduler<br/>Timer Swing 1 s<br/>prochaine prière · adhan · iqama<br/>changement de jour"]
+        CALC["PrayerTimeCalculator<br/>algorithme astronomique PrayTimes<br/>5 prières + Shuruq · hors ligne"]
+        HIJRI["HijriCalendarService<br/>calendrier tabulaire<br/>Ramadan · fêtes · jeûne"]
+        TZ["TimezoneCheck<br/>déduction UTC par coordonnées<br/>système · DST · longitude"]
+        REMIND["ReminderService<br/>BEFORE · AFTER<br/>NISF · TULT"]
+        AUDIO["AudioService + AdhanCatalog<br/>WAV / MP3 · volume<br/>231 adhan · audio par prière"]
+        CONTENT["ContentService<br/>Coran · hadith · adhkar<br/>annonces · slides · verset du jour"]
+        WEATHER["WeatherService<br/>conditions + prévisions 7 jours<br/>thread daemon · cache hors ligne"]
+        CITY["CityService + CountryCodes<br/>130+ villes · recherche locale<br/>pays → code ISO"]
+        GEO["GeoLocationService<br/>géolocalisation par IP"]
+        PRECISE["PreciseLocationService<br/>GPS Windows → réseau<br/>reverse geocoding · fuseau"]
+        GEOCODE["GeocodingService<br/>recherche mondiale de villes"]
+        SETTINGS_SVC["SettingsService<br/>load · save · normalisation<br/>export · import"]
+        I18N["Messages<br/>EN · FR · AR<br/>RTL et repli linguistique"]
+        FORMAT["TimeText · TemperatureCurve<br/>formatage des heures<br/>interpolation des températures"]
+    end
+
+    subgraph MODELS["4. Modèle — données"]
+        direction TB
+        MSET["AppSettings<br/>langue · thème · audio<br/>iqama · rappels · affichage"]
+        MLOC["Location<br/>ville · pays · latitude<br/>longitude · fuseau · ISO"]
+        MPRAYER["DailyPrayerTimes · PrayerEntry<br/>PrayerType · CalculationMethod<br/>AsrMethod · IqamaSettings"]
+        MWEATHER["WeatherData<br/>WeatherConditions<br/>WeatherDay · prévisions"]
+        MCONTENT["ContentItem · Slide<br/>ContentType<br/>TEXT · IMAGE · URL"]
+        MHIJRI["HijriDate<br/>HijriMonthNames"]
+    end
+
+    subgraph INFRA["5. Infrastructure transversale"]
+        direction TB
+        LOG["Log<br/>java.util.logging<br/>journal rotatif"]
+        LOCK["SingleInstanceLock<br/>FileLock<br/>une seule instance kiosque"]
+        TONE["ToneGenerator<br/>carillons synthétisés<br/>repli audio"]
+    end
+
+    subgraph STORAGE["6. Stockage local — dossier utilisateur"]
+        direction TB
+        CONF[("settings.properties<br/>configuration persistée<br/>exports / imports")]
+        LOGS[("logs/tawkit0.log*<br/>journal rotatif")]
+        LOCKF[("tawkit.lock<br/>verrou d'instance unique")]
+        SLIDES[("slides/<br/>slides.txt · images JPG / PNG")]
+        ENC[("audio personnalisé<br/>WAV / MP3 par prière")]
+    end
+
+    subgraph RES["7. Ressources embarquées — Classpath / JAR"]
+        direction TB
+        RDATA[("data/<br/>Coran · hadith · adhkar<br/>annonces · cities.csv")]
+        RI18N[("i18n/<br/>messages_en / fr / ar")]
+        RAUDIO[("assets/audio/<br/>231 MP3 + WAV<br/>catalog.txt · iqama · alertes")]
+        RASSETS[("assets/<br/>polices Amiri · drapeaux<br/>fond · icône")]
+    end
+
+    subgraph EXT["8. APIs externes optionnelles"]
+        direction TB
+        METEO["Open-Meteo<br/>météo · géocodage"]
+        IPWHO["ipwho.is<br/>géolocalisation IP"]
+        BDCLOUD["BigDataCloud<br/>reverse geocoding"]
+        TIMEAPI["timeapi.io<br/>fuseau par coordonnées"]
+    end
+
+    subgraph OS["9. Système et périphériques"]
+        direction TB
+        WINLOC["Windows.Devices.Geolocation<br/>PowerShell + WinRT<br/>GPS · Wi-Fi positioning"]
+        AUDIODEV["Sortie audio<br/>javax.sound<br/>JLayer MP3"]
+        PRINTER["Imprimante<br/>tableau mensuel"]
+        FILES["Sélecteur de fichiers<br/>réglages · audio · fond"]
+        WINSET["Paramètres Windows<br/>autorisation de localisation"]
+    end
+
+    subgraph QUALITY["10. Build, packaging et qualité"]
+        direction TB
+        BUILD["Maven · Java 21<br/>compilation · JAR<br/>JLayer 1.0.1"]
+        TEST["JUnit 5 — 8 classes<br/>astronomie · hijri · fuseau<br/>météo · villes · géocodage<br/>réglages · catalogue audio"]
+        PACKAGE["Scripts jpackage<br/>Windows · Linux<br/>JRE embarqué"]
+    end
+
+    USER -->|"consulte · configure"| FRAME
+
+    MAIN -->|"crée"| FRAME
+    MAIN -->|"instancie"| APP
+    MAIN -->|"acquiert"| LOCK
+    MAIN -.->|"mise à l'échelle HiDPI"| THEME_UI
+
+    FRAME <-->|"état · callbacks sur EDT"| APP
+    FRAME -.->|"ouvre"| SETTINGS_UI
+    FRAME -.->|"ouvre"| MONTHLY_UI
+    MENU_UI -->|"actions"| HANDLERS
+    SETTINGS_UI -->|"onApply → settingsChanged"| APP
+    CITY_UI -->|"ville choisie"| APP
+
+    APP -->|"démarre · recalcule"| SCHED
+    APP -->|"adhan · iqama · alertes"| AUDIO
+    APP -->|"contenus · annonces · slides"| CONTENT
+    APP -->|"dates hijri · événements"| HIJRI
+    APP -->|"règles de rappel"| REMIND
+    APP -->|"météo · refresh 30 min"| WEATHER
+    APP -->|"charger · sauver"| SETTINGS_SVC
+    APP -->|"localiser"| PRECISE
+    APP -->|"recherche ville"| GEOCODE
+    APP -->|"langue · libellés"| I18N
+    APP -->|"drapeaux ISO"| CITY
+    APP -->|"formatage heures"| FORMAT
+    APP -->|"journal"| LOG
+    APP -->|"aide permissions"| WINSET
+
+    SCHED -.->|"TickSnapshot · onAdhan<br/>onIqama · onDayChanged"| APP
+    WEATHER -.->|"loading · updated · error"| APP
+    PRECISE -.->|"Fix · callbacks EDT"| APP
+
+    SCHED -->|"date · coordonnées · UTC<br/>méthode · Asr"| CALC
+    SCHED -->|"ajustements · iqama · Jumu'a"| MPRAYER
+    SCHED --> MSET
+    SCHED --> MLOC
+    CALC -->|"heures brutes"| MPRAYER
+    REMIND -->|"échéances"| MPRAYER
+
+    HIJRI --> MHIJRI
+    CONTENT --> RDATA
+    CONTENT --> SLIDES
+    CONTENT --> MCONTENT
+    WEATHER --> METEO
+    WEATHER -->|"dernières données en mémoire"| MWEATHER
+    CITY --> RDATA
+    CITY -->|"City → Location"| MLOC
+    I18N --> RI18N
+    SETTINGS_SVC --> CONF
+    SETTINGS_SVC --> MSET
+    RENDER -->|"interpolation températures"| FORMAT
+
+    SETTINGS_UI -->|"save · export · import"| SETTINGS_SVC
+    SETTINGS_UI -->|"sauvegarde / restauration"| FILES
+    SETTINGS_UI -.->|"aperçu sonore"| AUDIO
+    SETTINGS_UI -.->|"aperçu des horaires"| CALC
+    SETTINGS_UI -.->|"aperçu hijri"| HIJRI
+
+    AUDIO --> RAUDIO
+    AUDIO --> ENC
+    AUDIO --> AUDIODEV
+    AUDIO -.->|"repli si fichier absent"| TONE
+
+    PRECISE --> WINLOC
+    PRECISE -.->|"repli réseau"| GEO
+    PRECISE --> BDCLOUD
+    PRECISE --> TIMEAPI
+    PRECISE -->|"ville locale la plus proche"| CITY
+    PRECISE -->|"repli fuseau"| TZ
+    PRECISE -->|"fix enrichi"| MLOC
+    GEO --> IPWHO
+    GEO -->|"localisation IP"| MLOC
+    GEOCODE --> METEO
+
+    LOCK --> LOCKF
+    LOG --> LOGS
+
+    MONTHLY_UI --> CALC
+    MONTHLY_UI --> HIJRI
+    MONTHLY_UI --> PRINTER
+    CITY_UI --> GEOCODE
+    SLIDES_UI --> SLIDES
+    THEME_UI --> RASSETS
+
+    BUILD -->|"mvn test"| TEST
+    BUILD -->|"JAR + dépendances"| PACKAGE
+    PACKAGE -.->|".exe / .msi / .deb"| FRAME
+
+    TEST -.->|"vérifie"| CALC
+    TEST -.->|"vérifie"| HIJRI
+    TEST -.->|"vérifie"| TZ
+    TEST -.->|"vérifie"| MWEATHER
+    TEST -.->|"vérifie"| CITY
+    TEST -.->|"vérifie"| GEOCODE
+    TEST -.->|"vérifie"| SETTINGS_SVC
+    TEST -.->|"vérifie"| AUDIO
+
+    classDef client fill:#17233f,stroke:#6fa7e8,color:#ffffff;
+    classDef api fill:#241d38,stroke:#b4a8f5,color:#ffffff;
+    classDef service fill:#132c27,stroke:#4cc38a,color:#ffffff;
+    classDef model fill:#1c2a33,stroke:#7dc4e4,color:#ffffff;
+    classDef infra fill:#26262b,stroke:#9aa0b4,color:#ffffff;
+    classDef database fill:#302516,stroke:#f2b03d,color:#ffffff;
+    classDef external fill:#3a1b1b,stroke:#ef7d7d,color:#ffffff;
+    classDef os fill:#0f2c30,stroke:#5ad0e8,color:#ffffff;
+    classDef test fill:#2f2030,stroke:#e08ad4,color:#ffffff;
+
+    class USER,FRAME,SCREEN,PREVIEW,RENDER,SLIDES_UI,SETTINGS_UI,MONTHLY_UI,CITY_UI,MENU_UI,THEME_UI client;
+    class MAIN,APP,HANDLERS api;
+    class SCHED,CALC,HIJRI,TZ,REMIND,AUDIO,CONTENT,WEATHER,CITY,GEO,PRECISE,GEOCODE,SETTINGS_SVC,I18N,FORMAT service;
+    class MSET,MLOC,MPRAYER,MWEATHER,MCONTENT,MHIJRI model;
+    class LOG,LOCK,TONE infra;
+    class CONF,LOGS,LOCKF,SLIDES,ENC,RDATA,RI18N,RAUDIO,RASSETS database;
+    class METEO,IPWHO,BDCLOUD,TIMEAPI external;
+    class WINLOC,AUDIODEV,PRINTER,FILES,WINSET os;
+    class BUILD,TEST,PACKAGE test;
+
+    linkStyle default stroke:#8a8fa3,stroke-width:2px,stroke-dasharray:9 5,stroke-dashoffset:900,animation: dash 25s linear infinite;
+
 ## Features
 
 | Area | What it does |
