@@ -449,6 +449,59 @@ flowchart LR
     linkStyle default stroke:#8a8fa3,stroke-width:2px,stroke-dasharray:9 5,stroke-dashoffset:900,animation: dash 25s linear infinite;
 ```
 
+### Design patterns
+
+```mermaid
+flowchart LR
+    subgraph ARCH["1. Architecture et coordination"]
+        direction TB
+        MVC["MVC<br/>MainFrame / TawkitScreen<br/>AppController · modèles"]
+        MED["Mediator / Facade<br/>AppController<br/>centralise vue ↔ services"]
+        DI["Composition Root + DI<br/>Main + AppController<br/>assemble les dépendances"]
+    end
+
+    subgraph STRUCT["2. Patterns de structure"]
+        direction TB
+        COMP["Composite<br/>TawkitScreen<br/>liste ordonnée de DashboardElement"]
+        DEC["Decorator<br/>VolumeAudioDevice<br/>délègue à AudioDevice et ajoute le volume"]
+    end
+
+    subgraph BEHAV["3. Patterns de comportement"]
+        direction TB
+        STRAT["Strategy<br/>DashboardElement<br/>CalculationMethod · AsrMethod"]
+        OBS["Observer<br/>PrayerScheduler.Listener<br/>WeatherService.Listener"]
+        STATE["State<br/>PrayerScheduler.State<br/>HeaderLeftElement.WeatherState"]
+        CMD["Command<br/>AbstractAction<br/>actions du menu"]
+    end
+
+    subgraph CREATE["4. Pattern de création"]
+        direction TB
+        FACTORY["Simple Factory<br/>Slide.parse<br/>crée TEXT · IMAGE · URL"]
+    end
+
+    DI -->|"construit"| MED
+    MED <-->|"actions · état"| MVC
+
+    MED -.->|"s'abonne"| OBS
+    OBS -.->|"notifie"| MED
+    MED -->|"réagit à"| STATE
+    CMD -->|"déclenche"| MED
+
+    COMP -->|"compose des stratégies"| STRAT
+
+    classDef architecture fill:#241d38,stroke:#b4a8f5,color:#ffffff;
+    classDef structural fill:#17233f,stroke:#6fa7e8,color:#ffffff;
+    classDef behavioral fill:#132c27,stroke:#4cc38a,color:#ffffff;
+    classDef creational fill:#302516,stroke:#f2b03d,color:#ffffff;
+
+    class MVC,MED,DI architecture;
+    class COMP,DEC structural;
+    class STRAT,OBS,STATE,CMD behavioral;
+    class FACTORY creational;
+
+    linkStyle default stroke:#8a8fa3,stroke-width:2px,stroke-dasharray:9 5,stroke-dashoffset:900,animation: dash 25s linear infinite;
+```
+
 ## Team
 
 Oussama, Amine, Oumayma & Karim — Java Swing course project.
