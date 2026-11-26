@@ -6,6 +6,7 @@ A free, offline-first **prayer times display app for mosques and homes**, built 
 
 > وَأَقِيمُوا الصَّلَاةَ — «Et accomplissez la prière»
 
+ 
 ## Features
 
 | Area | What it does |
