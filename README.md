@@ -214,6 +214,10 @@ flowchart LR
     linkStyle default stroke:#8a8fa3,stroke-width:2px,stroke-dasharray:9 5,stroke-dashoffset:900,animation: dash 25s linear infinite;
 ```
 
+### Services et modules du projet
+
+![Architecture du projet : services et modules](les_services.webp)
+
 ### Sequence diagram: Weather refresh
 
 ```mermaid
