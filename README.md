@@ -237,6 +237,12 @@ sequenceDiagram
 
 ### Sequence diagram: Adhan at prayer time
 
+Sequence from the prayer scheduler through the controller to the audio service:
+
+![Adhan sequence: PrayerScheduler, AppController, and AudioService](docs/sequence-adhan.svg)
+
+[Open the interactive diagram](docs/sequence-adhan.html).
+
 ```mermaid
 sequenceDiagram
     autonumber
