@@ -214,6 +214,23 @@ flowchart LR
     linkStyle default stroke:#8a8fa3,stroke-width:2px,stroke-dasharray:9 5,stroke-dashoffset:900,animation: dash 25s linear infinite;
 ```
 
+### Sequence diagram: Weather refresh
+
+```mermaid
+sequenceDiagram
+    actor Utilisateur
+    participant MainFrame
+    participant AppController
+    participant WeatherService
+
+    Utilisateur->>MainFrame: Clique sur « Actualiser la météo »
+    MainFrame->>AppController: Transmet l'action
+    AppController->>WeatherService: refreshAsync(latitude, longitude)
+    WeatherService-->>AppController: onWeatherUpdated(données météo)
+    AppController->>MainFrame: Affiche les nouvelles données
+    MainFrame-->>Utilisateur: Météo actualisée
+```
+
 ### Detailed architecture
 
 ```mermaid
