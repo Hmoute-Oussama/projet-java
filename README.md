@@ -231,6 +231,39 @@ sequenceDiagram
     MainFrame-->>Utilisateur: Météo actualisée
 ```
 
+### Sequence diagram: Adhan at prayer time
+
+```mermaid
+sequenceDiagram
+    autonumber
+
+    participant PrayerScheduler as Planificateur
+    participant AppController as Contrôleur
+    participant AudioService as Service audio
+    participant ContentService as Service de contenu
+    participant MainFrame as Interface
+
+    PrayerScheduler->>AppController: onAdhan(prière)
+
+    alt Adhan désactivé dans les paramètres
+        Note over AppController: L'événement est ignoré
+    else Adhan activé
+        alt C'est la prière de Fajr
+            AppController->>AudioService: Joue l'Adhan de Fajr
+        else Autre prière
+            AppController->>AudioService: Joue l'Adhan standard
+        end
+
+        Note over AudioService: La lecture se fait en arrière-plan
+
+        opt Des adhkar sont disponibles
+            AppController->>ContentService: Récupère les adhkar
+            ContentService-->>AppController: Liste des adhkar
+            AppController->>MainFrame: Affiche les adhkar
+        end
+    end
+```
+
 ### Detailed architecture
 
 ```mermaid
