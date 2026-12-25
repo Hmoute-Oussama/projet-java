@@ -218,6 +218,105 @@ flowchart LR
 
 ![Architecture du projet : services et modules](les_services.webp)
 
+### Interactions entre AppController et les services
+
+```mermaid
+flowchart LR
+    subgraph SERVICES["Services"]
+        direction TB
+        SETTINGS_SVC["SettingsService"]
+        SCHEDULER["PrayerScheduler"]
+        CALCULATOR["PrayerTimeCalculator"]
+        REMINDERS["ReminderService"]
+        AUDIO["AudioService"]
+        CONTENT["ContentService"]
+        HIJRI["HijriCalendarService"]
+        WEATHER["WeatherService"]
+        LOCATION["PreciseLocationService"]
+        GEOCODING["GeocodingService"]
+    end
+
+    subgraph CONTROLLER["AppController — coordination"]
+        direction TB
+        CONFIG["start() · settingsChanged()<br/>configuration des services"]
+        TICK["onTick(snapshot)<br/>horaires · compte à rebours<br/>rappels · alertes"]
+        PRAYER["onAdhan() · onIqama()<br/>événements de prière"]
+        DAY["onDayChanged()<br/>dates · contenu du jour"]
+        LOCATION_RESULT["résultat de localisation<br/>applyDetectedLocation()"]
+        WEATHER_RESULT["WeatherService.Listener<br/>loading · updated · error"]
+        DATE_CONTENT["updateDates()<br/>buildTickerMessages()"]
+        ACTIONS["actions du menu<br/>localisation · météo · réglages"]
+    end
+
+    subgraph UI["Interface"]
+        direction TB
+        FRAME["MainFrame<br/>tableau de bord · alertes"]
+        SETTINGS_UI["SettingsDialog<br/>onApply"]
+        CITY_UI["CitySearchDialog<br/>ville choisie"]
+    end
+
+    CONFIG -->|"load() · save()"| SETTINGS_SVC
+    SETTINGS_SVC -->|"AppSettings chargés"| CONFIG
+    CONFIG -->|"crée avec AppSettings + calculateur"| SCHEDULER
+    SCHEDULER -->|"calcule les horaires"| CALCULATOR
+    CONFIG -->|"préférences audio"| AUDIO
+    CONFIG -->|"règles de rappel"| REMINDERS
+    CONFIG -->|"charge le contenu initial"| CONTENT
+    CONTENT -->|"versets · hadiths · adhkâr"| CONFIG
+    CONFIG -->|"décalage Hijri"| HIJRI
+    SCHEDULER -->|"onTick(snapshot)"| TICK
+    SCHEDULER -->|"onAdhan(prayer)"| PRAYER
+    SCHEDULER -->|"onIqama(prayer)"| PRAYER
+    SCHEDULER -->|"onDayChanged(date)"| DAY
+    TICK -->|"check(heure, date, horaires)"| REMINDERS
+    REMINDERS -->|"messages dus"| TICK
+    TICK -->|"alertes personnalisées · Fajr · Jumu'a"| AUDIO
+    TICK -->|"restaure le contenu hors période de prière"| CONTENT
+    PRAYER -->|"play(Adhan / iqama), si activé"| AUDIO
+    PRAYER -->|"getAdhkar() après l'Adhan"| CONTENT
+    CONTENT -->|"liste d'adhkâr"| PRAYER
+    DAY --> DATE_CONTENT
+    DATE_CONTENT -->|"date · événements à calculer"| HIJRI
+    HIJRI -->|"dates · fêtes · jours de jeûne"| DATE_CONTENT
+    DATE_CONTENT -->|"verset du jour · annonces à charger"| CONTENT
+    CONTENT -->|"éléments du jour"| DATE_CONTENT
+
+    CONFIG -->|"localise au démarrage si aucun lieu"| LOCATION
+    LOCATION -->|"callback Fix / échec"| LOCATION_RESULT
+    LOCATION_RESULT -->|"persiste la localisation"| SETTINGS_SVC
+    LOCATION_RESULT -->|"applique les nouveaux réglages"| CONFIG
+    CONFIG -->|"refreshAsync(lat, lon) si météo activée + lieu connu"| WEATHER
+    TICK -->|"refresh toutes les 30 min si météo activée + lieu connu"| WEATHER
+    WEATHER -->|"callbacks loading · updated · error"| WEATHER_RESULT
+    DAY -->|"actualise si activée + lieu connu"| WEATHER
+
+    SETTINGS_UI -->|"settingsChanged()"| CONFIG
+    CITY_UI -->|"onPick : persiste ville · settingsChanged()"| CONFIG
+    FRAME --> ACTIONS
+    ACTIONS -->|"Use my location"| LOCATION
+    ACTIONS -->|"Search city"| CITY_UI
+    ACTIONS -->|"Open settings"| SETTINGS_UI
+    ACTIONS -->|"Refresh weather"| WEATHER
+    ACTIONS -->|"Settings · température"| CONFIG
+    CONFIG -->|"applique les réglages"| FRAME
+    TICK -->|"horaires · compte à rebours · alertes"| FRAME
+    PRAYER -->|"contenu des adhkâr"| FRAME
+    DATE_CONTENT -->|"dates · ticker · verset du jour"| FRAME
+    WEATHER_RESULT -->|"état et données météo"| FRAME
+
+    GEOCODING -->|"recherche de villes"| CITY_UI
+
+    classDef service fill:#173d35,stroke:#55c99a,color:#ffffff;
+    classDef controller fill:#392d5c,stroke:#b8a2f5,color:#ffffff;
+    classDef ui fill:#193b56,stroke:#71c7ec,color:#ffffff;
+
+    class SETTINGS_SVC,SCHEDULER,CALCULATOR,REMINDERS,AUDIO,CONTENT,HIJRI,WEATHER,LOCATION,GEOCODING service;
+    class CONFIG,TICK,PRAYER,DAY,LOCATION_RESULT,WEATHER_RESULT,DATE_CONTENT controller;
+    class FRAME,SETTINGS_UI,CITY_UI ui;
+```
+
+La recherche de ville utilise `GeocodingService` dans `CitySearchDialog` ; le contrôleur reçoit la ville sélectionnée par callback.
+
 ### Sequence diagram: Weather refresh
 
 ```mermaid
